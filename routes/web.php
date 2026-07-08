@@ -30,9 +30,15 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+
     Route::get('/dashboard', function () {
         return inertia('Admin/Dashboard');
     })->name('dashboard');
+
+    Route::get('/categorias', function () {
+        return Inertia::render('Admin/CategoriasAdmin');
+    });
+
 });
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
