@@ -10,7 +10,7 @@ class IsAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // Si el usuario no está logueado o no es admin, lo pateamos al inicio
+        // Si el usuario no está logueado o no es admin,se envia al inicio
         if (!auth()->check() || !auth()->user()->is_admin) {
             abort(403, 'Acceso denegado. Zona exclusiva para administradores de VerdeCafé.');
         }

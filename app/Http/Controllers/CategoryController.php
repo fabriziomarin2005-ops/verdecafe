@@ -1,5 +1,5 @@
 <?php
-namespace App\Http\Controllers\Api\Admin;
+namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
@@ -29,7 +29,7 @@ class CategoryController extends Controller
             'success' => true,
             'message' => 'Categoría creada con éxito',
             'data' => $category
-        ], 21);
+        ], 201);
     }
 
     public function show(Category $category): JsonResponse

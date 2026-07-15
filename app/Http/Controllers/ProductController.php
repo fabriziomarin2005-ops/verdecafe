@@ -5,62 +5,80 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(): JsonResponse
     {
-        //
+        $products = Product::with('category')->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $products
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function store(StoreProductRequest $request): JsonResponse
     {
-        //
+        $validated = $request->validated();
+
+        $validated['slug'] = Str::slug($validated['name']);
+        if (empty($validated['sku'])) {
+            $validated['sku'] = 'VC-' . strtoupper(Str::random(6));
+        }
+
+        //  Guardar imagen en public/storage/productos
+        if ($request->hasFile('image')) {
+            $path = $request->file('image')->store('productos', 'public');
+            $validated['image_path'] = '/storage/' . $path;
+        }
+
+        $product = Product::create($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Planta agregada al inventario con éxito',
+            'data' => $product
+        ], 201);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreProductRequest $request)
+    public function show(Product $product): JsonResponse
     {
-        //
+        return response()->json([
+            'success' => true,
+            'data' => $product->load('category')
+        ]);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Product $product)
+    public function update(UpdateProductRequest $request, Product $product): JsonResponse
     {
-        //
+        $validated = $request->validated();
+        $validated['slug'] = Str::slug($validated['name']);
+
+        //  Si viene un archivo de imagen nuevo, se guarda y actualiza la ruta
+        if ($request->hasFile('image')) {
+            $path = $request->file('image')->store('productos', 'public');
+            $validated['image_path'] = '/storage/' . $path;
+        }
+
+        $product->update($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Producto actualizado con éxito',
+            'data' => $product
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Product $product)
+    public function destroy(Product $product): JsonResponse
     {
-        //
-    }
+        $product->delete();
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateProductRequest $request, Product $product)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Product $product)
-    {
-        //
+        return response()->json([
+            'success' => true,
+            'message' => 'Producto eliminado correctamente'
+        ]);
     }
 }

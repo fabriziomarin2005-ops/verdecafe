@@ -1,111 +1,29 @@
-<template>
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 relative">
-        <div class="sm:flex sm:items-center sm:justify-between mb-8">
-            <div>
-                <h1 class="text-3xl font-bold text-gray-900">Categorías</h1>
-                <p class="mt-2 text-sm text-gray-700">
-                    Gestiona las categorías de las plantas del vivero.
-                </p>
-            </div>
-            <div class="mt-4 sm:mt-0">
-                <button
-                    @click="abrirModalNuevo"
-                    class="inline-flex items-center justify-center rounded-md border border-transparent bg-green-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-green-700 sm:w-auto"
-                >
-                    + Nueva Categoría
-                </button>
-            </div>
-        </div>
-
-        <div class="mt-8 flex flex-col">
-            <div class="-my-2 -mx-4 overflow-x-auto sm:-mx-6 lg:-mx-8">
-                <div class="inline-block min-w-full py-2 align-middle md:px-6 lg:px-8">
-                    <div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
-                        <div v-if="loading" class="p-6 text-center text-gray-500">
-                            Cargando categorías...
-                        </div>
-                        <table v-else class="min-w-full divide-y divide-gray-300">
-                            <thead class="bg-gray-50">
-                            <tr>
-                                <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900">Nombre</th>
-                                <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Descripción</th>
-                                <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Slug</th>
-                                <th scope="col" class="relative py-3.5 pl-3 pr-4 sm:pr-6"><span class="sr-only">Acciones</span></th>
-                            </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200 bg-white">
-                            <tr v-for="categoria in categorias" :key="categoria.id">
-                                <td class="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-gray-900">{{ categoria.name }}</td>
-                                <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">{{ categoria.description || 'Sin descripción' }}</td>
-                                <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
-                                        <span class="inline-flex rounded-full bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800">
-                                            {{ categoria.slug }}
-                                        </span>
-                                </td>
-                                <td class="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6">
-                                    <button @click="abrirModalEditar(categoria)" class="text-blue-600 hover:text-blue-900 mr-4">Editar</button>
-                                    <button @click="eliminarCategoria(categoria.id)" class="text-red-600 hover:text-red-900">Borrar</button>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div v-if="mostrarModal" class="fixed inset-0 bg-gray-500 bg-opacity-75 flex items-center justify-center z-50">
-            <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
-                <h3 class="text-lg font-medium text-gray-900 mb-4">
-                    {{ editando ? 'Editar Categoría' : 'Nueva Categoría' }}
-                </h3>
-
-                <form @submit.prevent="guardarCategoria">
-                    <div class="mb-4">
-                        <label class="block text-sm font-medium text-gray-700">Nombre</label>
-                        <input v-model="formulario.name" type="text" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm py-2 px-3 border" placeholder="Ej. Suculentas">
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="block text-sm font-medium text-gray-700">Descripción</label>
-                        <textarea v-model="formulario.description" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm py-2 px-3 border" placeholder="Opcional..."></textarea>
-                    </div>
-
-                    <div class="mt-5 sm:mt-6 sm:flex sm:flex-row-reverse">
-                        <button type="submit" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-green-600 text-base font-medium text-white hover:bg-green-700 sm:ml-3 sm:w-auto sm:text-sm">
-                            Guardar
-                        </button>
-                        <button @click="cerrarModal" type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:w-auto sm:text-sm">
-                            Cancelar
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</template>
-
 <script setup>
 import { ref, onMounted } from 'vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
+import CategoriaFormModal from '@/Components/categorias/CategoriaFormModal.vue';
+import { Head } from '@inertiajs/vue3';
+import axios from 'axios';
 
+// Estado para las categorías
 const categorias = ref([]);
 const loading = ref(true);
 
-// Variables del Modal
+// Estado del Modal
 const mostrarModal = ref(false);
 const editando = ref(false);
-const formulario = ref({ id: null, name: '', description: '' });
-
-// API URL (Asegúrate de que el puerto coincida con tu php artisan serve)
-const apiUrl = 'http://127.0.0.1:8000/api/admin/categories';
+const categoriaSeleccionada = ref(null);
+const apiUrl = '/api/admin/categories';
 
 const fetchCategorias = async () => {
+    loading.value = true;
     try {
-        const response = await fetch(apiUrl);
-        const result = await response.json();
-        if (result.success) categorias.value = result.data;
+        const response = await axios.get(apiUrl);
+        if (response.data.success) {
+            categorias.value = response.data.data;
+        }
     } catch (error) {
-        console.error('Error:', error);
+        console.error('Error cargando categorías:', error);
     } finally {
         loading.value = false;
     }
@@ -113,53 +31,48 @@ const fetchCategorias = async () => {
 
 const abrirModalNuevo = () => {
     editando.value = false;
-    formulario.value = { id: null, name: '', description: '' };
+    categoriaSeleccionada.value = null;
     mostrarModal.value = true;
 };
 
 const abrirModalEditar = (categoria) => {
     editando.value = true;
-    formulario.value = { id: categoria.id, name: categoria.name, description: categoria.description };
+    categoriaSeleccionada.value = { ...categoria };
     mostrarModal.value = true;
 };
 
-const cerrarModal = () => {
-    mostrarModal.value = false;
-};
-
-const guardarCategoria = async () => {
-    const url = editando.value ? `${apiUrl}/${formulario.value.id}` : apiUrl;
-    const metodo = editando.value ? 'PUT' : 'POST';
+const ejecutarGuardado = async (datosFormulario) => {
+    const url = editando.value ? `${apiUrl}/${datosFormulario.id}` : apiUrl;
 
     try {
-        const response = await fetch(url, {
-            method: metodo,
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({
-                name: formulario.value.name,
-                description: formulario.value.description
-            })
-        });
+        const payload = {
+            name: datosFormulario.name,
+            description: datosFormulario.description
+        };
 
-        if (response.ok) {
-            cerrarModal();
-            fetchCategorias(); // Recargar la tabla
+        if (editando.value) {
+            await axios.put(url, payload);
+        } else {
+            await axios.post(url, payload);
         }
+
+        mostrarModal.value = false;
+        fetchCategorias(); // Recargamos la tabla para ver los cambios
     } catch (error) {
-        console.error('Error guardando:', error);
+        // Axios guarda la respuesta del servidor en error.response
+        console.error('Error guardando:', error.response?.data || error.message);
+        alert('Ocurrió un error al guardar la categoría.');
     }
 };
 
 const eliminarCategoria = async (id) => {
     if (confirm('¿Estás seguro de borrar esta categoría?')) {
         try {
-            const response = await fetch(`${apiUrl}/${id}`, {
-                method: 'DELETE',
-                headers: { 'Accept': 'application/json' }
-            });
-            if (response.ok) fetchCategorias();
+            await axios.delete(`${apiUrl}/${id}`);
+            fetchCategorias();
         } catch (error) {
-            console.error('Error eliminando:', error);
+            console.error('Error eliminando:', error.response?.data || error.message);
+            alert('No se pudo eliminar la categoría.');
         }
     }
 };
@@ -168,3 +81,87 @@ onMounted(() => {
     fetchCategorias();
 });
 </script>
+<template>
+    <Head title="Categorías" />
+
+    <AdminLayout>
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 sm:mb-10">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-black text-[#5d4037] tracking-tight">Categorías</h1>
+                <p class="mt-1 text-xs sm:text-sm font-medium text-[#a68a73]">
+                    Gestiona las categorías de las plantas del vivero.
+                </p>
+            </div>
+            <button
+                @click="abrirModalNuevo"
+                class="w-full md:w-auto py-3.5 px-6 bg-[#0a4b33] text-white font-black rounded-[20px] clay-btn-save hover:scale-[1.02] active:scale-95 transition-all text-sm"
+            >
+                🌿 + Nueva Categoría
+            </button>
+        </div>
+
+        <div class="bg-white rounded-[32px] p-4 sm:p-6 clay-card border border-white/80 w-full overflow-hidden">
+            <div v-if="loading" class="p-8 sm:p-12 text-center text-[#a68a73] font-bold tracking-wide animate-pulse">
+                Cargando categorías...
+            </div>
+
+            <v-table v-else class="bg-transparent" hover>
+                <thead class="bg-transparent">
+                <tr>
+                    <th class="text-left font-black text-[#a68a73] uppercase tracking-wider text-xs">Nombre</th>
+                    <th class="text-left font-black text-[#a68a73] uppercase tracking-wider text-xs hidden sm:table-cell">Descripción</th>
+                    <th class="text-left font-black text-[#a68a73] uppercase tracking-wider text-xs">Slug</th>
+                    <th class="text-right font-black text-[#a68a73] uppercase tracking-wider text-xs">Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr v-for="categoria in categorias" :key="categoria.id">
+                    <td class="font-bold text-[#5d4037]">{{ categoria.name }}</td>
+                    <td class="text-[#8b5a2b] hidden sm:table-cell max-w-[150px] truncate">{{ categoria.description || 'Sin descripción' }}</td>
+                    <td>
+                        <v-chip color="#0a4b33" size="small" variant="tonal" class="font-bold">
+                            {{ categoria.slug }}
+                        </v-chip>
+                    </td>
+                    <td class="text-right">
+                        <v-btn
+                            icon="mdi-pencil"
+                            size="small"
+                            color="blue-darken-1"
+                            variant="tonal"
+                            class="mr-2"
+                            @click="abrirModalEditar(categoria)"
+                        ></v-btn>
+                        <v-btn
+                            icon="mdi-delete"
+                            size="small"
+                            color="red-darken-1"
+                            variant="tonal"
+                            @click="eliminarCategoria(categoria.id)"
+                        ></v-btn>
+                    </td>
+                </tr>
+                </tbody>
+            </v-table>
+        </div>
+
+        <CategoriaFormModal
+            :mostrar="mostrarModal"
+            :editando="editando"
+            :categoriaData="categoriaSeleccionada"
+            @cerrar="mostrarModal = false"
+            @guardar="ejecutarGuardado"
+        />
+    </AdminLayout>
+</template>
+
+<style scoped>
+/* Estilo Claymorphism puro: Sombras difusas y relieve */
+.clay-card {
+    box-shadow: 14px 14px 28px rgba(210, 203, 190, 0.7), -14px -14px 28px #ffffff, inset 4px 4px 10px rgba(255,255,255,0.8);
+}
+
+.clay-btn-save {
+    box-shadow: 6px 6px 14px rgba(10, 75, 51, 0.3), inset 3px 3px 6px rgba(255,255,255,0.25);
+}
+</style>

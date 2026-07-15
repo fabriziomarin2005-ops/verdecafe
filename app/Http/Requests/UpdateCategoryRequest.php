@@ -13,7 +13,6 @@ class UpdateCategoryRequest extends FormRequest
 
     public function rules(): array
     {
-        // Obtenemos el id de la categoría desde la ruta de la API
         $categoryId = $this->route('category') ? $this->route('category')->id : null;
 
         return [

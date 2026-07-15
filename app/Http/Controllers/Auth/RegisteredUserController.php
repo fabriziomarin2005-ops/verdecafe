@@ -46,7 +46,12 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
 
         Auth::login($user);
+        if ($user->is_admin) {
+            // Si por alguna razón un admin se registra, al búnker
+            return redirect()->route('admin.dashboard');
+        }
 
-        return redirect(RouteServiceProvider::HOME);
+        // Si es un cliente normal buscando comprar plantas, lo mandamos a la vista pública
+        return redirect('/');
     }
 }
