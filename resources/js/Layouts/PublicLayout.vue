@@ -1,9 +1,12 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import { ref, onMounted, onUnmounted } from 'vue';
+import { useCart } from '@/Composables/useCart';
+import CartSidebar from "@/Components/CartSidebar.vue";
+const { totalArticulos } = useCart();
 
-// Lógica para el Navbar transparente/sólido
 const isScrolled = ref(false);
+const isCartOpen = ref(false); // Controla si el panel lateral está abierto
 
 const handleScroll = () => {
     isScrolled.value = window.scrollY > 50;
@@ -14,33 +17,37 @@ onUnmounted(() => window.removeEventListener('scroll', handleScroll));
 </script>
 
 <template>
-    <!-- Fondo principal color crema -->
-    <div class="min-h-screen bg-[#f5f2eb] font-sans text-[#5d4037] selection:bg-[#0a4b33] selection:text-white">
+    <div class="min-h-screen bg-[#f5f2eb] font-sans text-[#5d4037] selection:bg-[#0a4b33] selection:text-white relative">
 
-        <!--  Navbar Minimalista -->
         <nav :class="['fixed w-full z-50 transition-all duration-500', isScrolled ? 'bg-white/90 backdrop-blur-md shadow-sm py-3' : 'bg-transparent py-5']">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
 
-                <!-- Logo -->
                 <Link href="/" class="flex items-center gap-2">
                     <v-icon color="#0a4b33" size="x-large">mdi-leaf</v-icon>
                     <span class="text-2xl font-black tracking-tighter text-[#5d4037]">Verde<span class="text-[#0a4b33]">Café</span></span>
                 </Link>
 
-                <!-- Enlaces Desktop -->
                 <div class="hidden md:flex items-center gap-8 font-black text-xs tracking-widest uppercase text-[#8b5a2b]">
                     <Link href="/" class="hover:text-[#0a4b33] transition-colors">Inicio</Link>
                     <a href="#catalogo" class="hover:text-[#0a4b33] transition-colors">Catálogo</a>
                     <a href="#nosotros" class="hover:text-[#0a4b33] transition-colors">Nosotros</a>
                 </div>
 
-                <!-- Carrito y Menú -->
                 <div class="flex items-center gap-4">
-                    <button class="relative p-2 text-[#5d4037] hover:text-[#0a4b33] transition-colors">
+
+                    <Link href="/login" class="flex items-center gap-1 p-2 text-[#5d4037] hover:text-[#0a4b33] transition-colors">
+                        <v-icon>mdi-account-circle-outline</v-icon>
+                        <span class="hidden sm:inline font-black text-[10px] tracking-widest uppercase">Entrar</span>
+                    </Link>
+
+                    <!-- Botón para abrir el panel lateral -->
+                    <button @click="isCartOpen = true" class="relative p-2 text-[#5d4037] hover:text-[#0a4b33] transition-colors">
                         <v-icon>mdi-basket-outline</v-icon>
-                        <span class="absolute top-0 right-0 bg-[#0a4b33] text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center">0</span>
+                        <span v-if="totalArticulos > 0" class="absolute top-0 right-0 bg-[#0a4b33] text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center">
+                            {{ totalArticulos }}
+                        </span>
                     </button>
-                    <!-- Icono para móvil (el menú desplegable lo armamos después) -->
+
                     <button class="md:hidden text-[#5d4037]">
                         <v-icon>mdi-menu</v-icon>
                     </button>
@@ -48,12 +55,10 @@ onUnmounted(() => window.removeEventListener('scroll', handleScroll));
             </div>
         </nav>
 
-        <!--  Aquí se inyectan las páginas (Welcome, Catálogo, etc.) -->
         <main>
             <slot />
         </main>
 
-        <!--  Footer Minimalista -->
         <footer class="bg-white border-t border-[#d2cbbe] py-16 mt-20">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center md:text-left grid grid-cols-1 md:grid-cols-3 gap-10">
                 <div>
@@ -75,5 +80,9 @@ onUnmounted(() => window.removeEventListener('scroll', handleScroll));
                 </div>
             </div>
         </footer>
+
+        <!-- Inyectamos el Panel Lateral al final -->
+        <CartSidebar :is-open="isCartOpen" @close="isCartOpen = false" />
+
     </div>
 </template>

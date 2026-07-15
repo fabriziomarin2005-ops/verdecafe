@@ -5,7 +5,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use App\Models\Product;
-
+use App\Http\Controllers\OrderController;
 Route::get('/', function () {
 
     $productos = Product::with('category')
@@ -27,7 +27,10 @@ Route::get('/', function () {
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
-
+Route::post('/checkout/process', [OrderController::class, 'store'])->name('checkout.process');
+Route::get('/checkout', function () {
+    return Inertia::render('Checkout');
+})->name('checkout.page');
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/dashboard', function () {
