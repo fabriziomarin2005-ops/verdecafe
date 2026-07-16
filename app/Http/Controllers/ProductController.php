@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateProductRequest;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class ProductController extends Controller
 {
@@ -29,7 +30,7 @@ class ProductController extends Controller
             $validated['sku'] = 'VC-' . strtoupper(Str::random(6));
         }
 
-        //  Guardar imagen en public/storage/productos
+        // Guardar imagen en public/storage/productos
         if ($request->hasFile('image')) {
             $path = $request->file('image')->store('productos', 'public');
             $validated['image_path'] = '/storage/' . $path;
@@ -44,6 +45,20 @@ class ProductController extends Controller
         ], 201);
     }
 
+    // Función exclusiva para renderizar la vista pública del cliente
+    public function showPublic($slug)
+    {
+        $producto = Product::with('category')
+            ->where('slug', $slug)
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        return Inertia::render('ProductDetail', [
+            'producto' => $producto
+        ]);
+    }
+
+    // Función original para el panel de administración
     public function show(Product $product): JsonResponse
     {
         return response()->json([
@@ -57,7 +72,7 @@ class ProductController extends Controller
         $validated = $request->validated();
         $validated['slug'] = Str::slug($validated['name']);
 
-        //  Si viene un archivo de imagen nuevo, se guarda y actualiza la ruta
+        // Si viene un archivo de imagen nuevo, se guarda y actualiza la ruta
         if ($request->hasFile('image')) {
             $path = $request->file('image')->store('productos', 'public');
             $validated['image_path'] = '/storage/' . $path;

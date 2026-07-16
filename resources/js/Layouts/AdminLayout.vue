@@ -54,11 +54,13 @@ const drawer = ref(null);
                     ></v-list-item>
                 </Link>
 
-                <v-list-item
-                    prepend-icon="mdi-package-variant-closed"
-                    title="Pedidos"
-                    class="text-white hover:bg-[#0f6b4a] rounded-2xl mb-3 clay-nav cursor-pointer transition-all"
-                ></v-list-item>
+                <Link :href="route('admin.orders')">
+                    <v-list-item
+                        prepend-icon="mdi-package-variant-closed"
+                        title="Pedidos"
+                        class="text-white hover:bg-[#0f6b4a] rounded-2xl mb-3 clay-nav cursor-pointer transition-all"
+                    ></v-list-item>
+                </Link>
             </v-list>
         </v-navigation-drawer>
 
