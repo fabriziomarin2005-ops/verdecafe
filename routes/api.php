@@ -24,4 +24,4 @@ Route::prefix('admin')->group(function () {
     Route::apiResource('products', ProductController::class);
     Route::post('restocks', [RestockController::class, 'store']);
 });
-Route::get('/products', [ProductController::class, 'index']);
+//Route::get('/', [ProductController::class, 'index'])->name('catalogo');

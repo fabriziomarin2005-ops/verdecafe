@@ -6,21 +6,48 @@ use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Foundation\Application;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
-
 class ProductController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request)
     {
-        $products = Product::with('category')->get();
+        $query = $this->buildFilterQuery($request);
 
-        return response()->json([
-            'success' => true,
-            'data' => $products
+        $productos = $query->latest()->get();
+
+        return Inertia::render('Welcome', [
+            'canLogin' => Route::has('login'),
+            'canRegister' => Route::has('register'),
+            'laravelVersion' => Application::VERSION,
+            'phpVersion' => PHP_VERSION,
+            'productos' => $productos,
+            'filtros' => $request->only(['categoria', 'luz', 'dificultad']),
         ]);
     }
+    private function buildFilterQuery(Request $request)
+    {
+        $query = Product::with('category');
+//dd($request);
+        if ($request->filled('categoria')) {
+            $query->whereHas('category', function($q) use ($request) {
+                $q->where('name', $request->categoria);
+            });
+        }
 
+        if ($request->filled('luz')) {
+            $query->where('sunlight_requirement', $request->luz);
+        }
+
+        if ($request->filled('dificultad')) {
+            $query->where('difficulty_level', $request->dificultad);
+        }
+
+        return $query;
+    }
     public function store(StoreProductRequest $request): JsonResponse
     {
         $validated = $request->validated();
